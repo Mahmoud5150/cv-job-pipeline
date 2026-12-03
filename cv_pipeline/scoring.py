@@ -50,6 +50,33 @@ def _tokenize(text: str) -> set[str]:
     return {w.lower() for w in re.findall(r"[a-zA-Z0-9+#.]+", text) if len(w) > 1}
 
 
+# Common synonym groups so a skill like "machine learning" still matches
+# a posting that only says "ML", without needing an LLM call for every
+# comparison. Mirrors profile_extract.SKILL_SYNONYMS so a profile built
+# by either module benefits from the same expansion.
+SKILL_SYNONYMS: dict[str, list[str]] = {
+    "machine learning": ["ml"],
+    "artificial intelligence": ["ai"],
+    "natural language processing": ["nlp"],
+    "computer vision": ["cv"],
+    "continuous integration": ["ci/cd", "ci", "cd"],
+    "amazon web services": ["aws"],
+    "google cloud platform": ["gcp", "google cloud"],
+    "microsoft azure": ["azure"],
+}
+
+
+def skill_present(skill: str, posting_text: str, posting_tokens: Optional[set[str]] = None) -> bool:
+    tokens = posting_tokens if posting_tokens is not None else _tokenize(posting_text)
+    skill_l = skill.lower()
+    if skill_l in tokens or skill_l in posting_text.lower():
+        return True
+    for synonym in SKILL_SYNONYMS.get(skill_l, []):
+        if synonym in tokens or synonym in posting_text.lower():
+            return True
+    return False
+
+
 def location_gate(candidate_target_locations: list[str], posting_location: str,
                    remote_eligible_countries: Optional[list[str]] = None) -> GateResult:
     """FAIL only a posting confirmed outside the candidate's range with no
@@ -91,14 +118,20 @@ def language_gate(candidate_languages: dict[str, str], posting_required: dict[st
     return GateResult("PASS", "All stated language requirements met")
 
 
-def technical_skills_score(candidate_skills: list[str], posting_text: str) -> float:
-    """Keyword-overlap heuristic (0-100). A real agent run should treat this
-    as a starting estimate and override with judgment on ambiguous cases —
-    see SKILL.md step 10."""
+def technical_skills_score(candidate_skills: list[str], posting_text: str,
+                            scorer: Optional[callable] = None) -> float:
+    """Keyword-overlap heuristic (0-100), synonym-aware (ML <-> machine
+    learning, etc. via SKILL_SYNONYMS). Pass `scorer` (signature:
+    (candidate_skills, posting_text) -> float) to override with a
+    semantic/LLM-based scorer — this stays the default, not the only
+    option, per SKILL.md step 10's note that a real agent run should
+    treat this as a starting estimate on ambiguous cases."""
+    if scorer is not None:
+        return scorer(candidate_skills, posting_text)
     if not candidate_skills:
         return 0.0
     posting_tokens = _tokenize(posting_text)
-    hits = sum(1 for s in candidate_skills if s.lower() in posting_tokens or s.lower() in posting_text.lower())
+    hits = sum(1 for s in candidate_skills if skill_present(s, posting_text, posting_tokens))
     return round(100.0 * hits / len(candidate_skills), 1)
 
 
@@ -129,6 +162,7 @@ def compute_fit(
     behavioral_fit_score: Optional[float] = None,
     career_alignment_score: Optional[float] = None,
     remote_eligible_countries: Optional[list[str]] = None,
+    technical_skills_scorer: Optional[callable] = None,
 ) -> FitResult:
     gates = {
         "location": location_gate(candidate_target_locations, posting_location, remote_eligible_countries),
@@ -139,7 +173,7 @@ def compute_fit(
         return FitResult(gates=gates, dimension_scores={}, partial=False,
                           total_score=None, verdict="Excluded (gate failed)", notes=notes)
 
-    tech = technical_skills_score(candidate_skills, posting_text)
+    tech = technical_skills_score(candidate_skills, posting_text, scorer=technical_skills_scorer)
     exp = experience_match_score(candidate_years, posting_required_years)
     dims = {"technical_skills": tech, "experience_match": exp}
 

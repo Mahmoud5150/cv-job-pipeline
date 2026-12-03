@@ -72,7 +72,7 @@ tracking — and writes real output files to `examples/demo_output/`.
 pytest
 ```
 
-65 tests, no network calls (ATS client tests mock HTTP responses).
+116 tests, no network calls (ATS client tests mock HTTP responses).
 
 ## Use it from the CLI
 
@@ -98,27 +98,44 @@ whether a flagged posting is actually a scam).
 
 ## What's in here
 
-- **`cv_pipeline/`** — the installable package. `integrity.py` (injection +
-  scam checks), `scoring.py` (fit rubric + gates), `registry.py`
-  (persistent job registry, diffing, repost detection), `preferences.py`
-  (the "learned from you" rule engine), `ats_clients.py` (10+ ATS API
-  clients), `tracker.py` (Excel builder), `cv_check.py` (ATS-compatibility
-  checker for a drafted CV), `interview_prep.py`, `outcome.py`, `cli.py`.
-- **`tests/`** — 65 tests covering every module (HTTP calls mocked, no
-  network dependency).
+- **`cv_pipeline/`** — the installable package:
+  - `integrity.py` — prompt-injection + scam checks
+  - `scoring.py` — fit rubric + gates, synonym-aware, pluggable semantic scorer hook
+  - `registry.py` — persistent job registry, diffing, repost detection
+  - `preferences.py` — the "learned from you" rule engine
+  - `ats_clients.py` — 10 ATS API clients
+  - `discovery.py` — ATS slug guessing, `site:` discovery-query builder, static-JS-bundle data extraction
+  - `profile_extract.py` — heuristic CV text -> structured profile.json extraction
+  - `drafting.py` — CV/cover-letter draft + independent-reviewer workflow with a fact-grounding guardrail (pluggable LLM callback — no API key baked in)
+  - `company_research.py` — deterministic company-signal extraction + pluggable behavioral-fit scoring hook
+  - `pipeline.py` — orchestrates source -> dedupe -> integrity check -> score -> preference-rules -> tracker in one call
+  - `salary.py` — salary benchmarking, skipped gracefully with no data
+  - `html_report.py` — offline, no-account HTML dashboard
+  - `status_sync.py` — infers an outcome status from an already-fetched email's text (Gmail/Notion's own OAuth stays the caller's responsibility — see note below)
+  - `cv_check.py` — ATS-compatibility checker for a drafted CV
+  - `interview_prep.py`, `outcome.py`, `cli.py`
+- **`scripts/pre_commit_privacy_check.py`** + **`scripts/install_hooks.py`** — a git pre-commit hook that refuses to commit anything that looks like real personal/CV data; run `python scripts/install_hooks.py` once after cloning.
+- **`.github/workflows/tests.yml`** — runs the test suite on every push/PR across Python 3.10–3.12.
+- **`tests/`** — 116 tests covering every module (HTTP calls mocked, no network dependency).
 - **`examples/`** — a runnable end-to-end demo on fictional data.
 - **`SKILL.md`** — the full 19-step procedure for an AI agent to follow;
   the parts that need real judgment (reading a CV, deciding what's a
   genuine scam vs. a false positive, drafting prose) stay prose on
   purpose — only the mechanical stages became code.
-- **`scripts/posting_guard_lite.py`**, **`scripts/scam_check_lite.py`** —
-  the original standalone CLI scripts (also available as
-  `cv_pipeline.integrity` functions now).
 - **`references/`** — methodology notes: ATS API patterns and link-
   verification rules, the scoring rubric, browser-scraping recipes for
   sites without a clean API, an example sector-scoped source list (Saudi
   market), lessons learned across sourcing runs, and CV layout
   replication.
+
+### On Gmail/Notion sync specifically
+
+`status_sync.py` does the part that's actually ours to build (reading an
+email's text and inferring what status it implies). It does **not** call
+Gmail's or Notion's API — that needs the user's own OAuth credentials,
+which can't be set up or tested from inside this repo. Wire your own
+fetch (Gmail API, IMAP, anything) and pass the resulting text in; nothing
+here claims to be a finished Gmail/Notion integration.
 
 ## A note on tool names in SKILL.md
 

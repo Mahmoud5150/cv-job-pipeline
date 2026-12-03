@@ -14,8 +14,11 @@ import sys
 from pathlib import Path
 
 from . import integrity, scoring
+from .html_report import build_html_report
 from .preferences import PreferenceStore
+from .profile_extract import extract_profile
 from .registry import JobRegistry
+from .salary import assess_offer, load_benchmarks, lookup_benchmark
 from .tracker import build_tracker, company_watch_from_rows
 
 
@@ -95,6 +98,40 @@ def cmd_tracker_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_extract_profile(args: argparse.Namespace) -> int:
+    text = Path(args.cv_text_file).read_text(encoding="utf-8")
+    extracted = extract_profile(text)
+    profile_dict = extracted.to_profile_dict()
+    if args.output:
+        Path(args.output).write_text(json.dumps(profile_dict, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Wrote {args.output}")
+    else:
+        print(json.dumps(profile_dict, indent=2, ensure_ascii=False))
+    if extracted.needs_review:
+        print("\nNeeds review:", file=sys.stderr)
+        for note in extracted.needs_review:
+            print(f"  - {note}", file=sys.stderr)
+    return 0
+
+
+def cmd_html_report(args: argparse.Namespace) -> int:
+    active_rows = _read_json(args.active)
+    observation_rows = _read_json(args.observation)
+    outcome_summary = _read_json(args.outcome_summary) if args.outcome_summary else None
+    build_html_report(args.output, candidate_name=args.candidate_name, active_rows=active_rows,
+                       observation_rows=observation_rows, outcome_summary=outcome_summary)
+    print(f"Wrote {args.output}")
+    return 0
+
+
+def cmd_salary_check(args: argparse.Namespace) -> int:
+    benchmarks = load_benchmarks(args.benchmarks)
+    benchmark = lookup_benchmark(benchmarks, args.role, args.location)
+    result = assess_offer(benchmark, args.offer)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cv-pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +171,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--candidate-name", required=True)
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_tracker_build)
+
+    p = sub.add_parser("extract-profile", help="Heuristically extract a structured profile from raw CV text")
+    p.add_argument("cv_text_file", help="Path to a plain-text dump of the CV")
+    p.add_argument("--output", help="Write the profile JSON here instead of stdout")
+    p.set_defaults(func=cmd_extract_profile)
+
+    p = sub.add_parser("html-report", help="Build an offline HTML dashboard from active/observation JSON rows")
+    p.add_argument("--active", required=True)
+    p.add_argument("--observation", required=True)
+    p.add_argument("--outcome-summary", help="Path to a JSON {status: count} dict")
+    p.add_argument("--candidate-name", required=True)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_html_report)
+
+    p = sub.add_parser("salary-check", help="Assess an offer against a salary benchmark file")
+    p.add_argument("benchmarks", help="Path to a JSON benchmark file (see cv_pipeline.salary)")
+    p.add_argument("--role", required=True)
+    p.add_argument("--location", required=True)
+    p.add_argument("--offer", type=float, help="Offered amount to compare, if known")
+    p.set_defaults(func=cmd_salary_check)
 
     return parser
 
