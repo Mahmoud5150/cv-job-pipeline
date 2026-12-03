@@ -72,7 +72,7 @@ tracking — and writes real output files to `examples/demo_output/`.
 pytest
 ```
 
-116 tests, no network calls (ATS client tests mock HTTP responses).
+127 tests, no network calls (HTTP calls mocked throughout, including the job-board clients).
 
 ## Use it from the CLI
 
@@ -103,7 +103,8 @@ whether a flagged posting is actually a scam).
   - `scoring.py` — fit rubric + gates, synonym-aware, pluggable semantic scorer hook
   - `registry.py` — persistent job registry, diffing, repost detection
   - `preferences.py` — the "learned from you" rule engine
-  - `ats_clients.py` — 10 ATS API clients
+  - `ats_clients.py` — 12 ATS API clients
+  - `job_boards.py` — multi-employer aggregator APIs (RemoteOK, Himalayas, HN "Who is hiring?") — no per-company slug needed
   - `discovery.py` — ATS slug guessing, `site:` discovery-query builder, static-JS-bundle data extraction
   - `profile_extract.py` — heuristic CV text -> structured profile.json extraction
   - `drafting.py` — CV/cover-letter draft + independent-reviewer workflow with a fact-grounding guardrail (pluggable LLM callback — no API key baked in)

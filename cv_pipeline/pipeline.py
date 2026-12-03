@@ -1,7 +1,13 @@
 """Full-pipeline orchestration (closes the gap: every stage existed as a
 separate piece, nothing chained source -> dedupe -> integrity -> score ->
 preference-rules -> tracker into one run).
-"""
+
+Sources here only; `job_boards.py`'s RemoteOK/Himalayas/HN-who-is-hiring
+functions are multi-employer aggregators with no per-company slug, so
+they don't fit this module's (ats_name, slug) shape — call them
+separately and feed their results in alongside this module's output
+(both land in the same scored-rows shape, see `_score_and_format`-style
+usage in the CLI/tests)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

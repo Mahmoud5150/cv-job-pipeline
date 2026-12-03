@@ -314,6 +314,53 @@ is the slug to plug into the API patterns above. A hit here is also the
 trigger for the "pull the whole board" rule in the main SKILL.md — don't
 stop at the one matching posting.
 
+## Multi-employer aggregator APIs (not company-specific, no slug needed)
+
+Unlike every ATS above, these three need no per-company lookup at all —
+call once, filter the results yourself. All three CONFIRMED LIVE (Dec
+2026) and wired into `cv_pipeline/job_boards.py`, not `ats_clients.py`,
+since they don't fit the (ats_name, slug) shape:
+
+- **RemoteOK**: `GET remoteok.com/api` — no key, returns every current
+  listing in one call. **Strict attribution requirement**: link back to
+  the job's RemoteOK URL wherever you display this data, or the API gets
+  suspended per their own terms. Skip the first array element — it's a
+  legal notice, not a job.
+- **Himalayas**: `GET himalayas.app/jobs/api?limit=N&cursor=...` — this
+  is NOT the same surface as the himalayas.app website, which IS
+  Cloudflare-challenge-gated (see `sourcing-expansions.md` §9's blocked
+  list) — don't assume the API is blocked just because the website is.
+  No key required (121,000+ jobs at check time); a free key raises rate
+  limits. Cursor-based pagination — use the returned `nextCursor`, the
+  `offset` param is deprecated.
+- **Hacker News "Who is hiring?" monthly thread**: not a job board at
+  all, a goldmine anyway — the official `whoishiring` bot account posts
+  a new "Ask HN: Who is hiring?" thread every month, and genuinely
+  remote-friendly AI/ML roles from startups appear there that never
+  touch a conventional board. Query via the official, keyless Algolia HN
+  Search API: `search_by_date?tags=story,author_whoishiring` finds the
+  latest thread (use the date-sorted endpoint, not the relevance-sorted
+  `/search` — it won't reliably surface the newest one), then
+  `search?tags=comment,story_<id>&query=<keyword>` searches inside it.
+  Confirmed: the Dec 2026 thread had 68 comments matching "AI Engineer"
+  alone, several explicitly remote with only a timezone-overlap
+  constraint rather than a hard country restriction.
+
+**Also checked and confirmed genuinely free but lower-value for this
+market**: **Remotive** (`remotive.com/api/remote-jobs`) is real and
+keyless but rate-limited hard (blocked above 2 req/min, provider
+*advises* max 4 req/day) with strict attribution/no-republish terms, and
+when tested the server-side `category`/`search` filters didn't actually
+filter — every call returned the same 12 cached jobs regardless, so
+client-side filtering is mandatory if you use it at all. **Arbeitnow**
+is real and keyless but Europe/Germany-focused, low Saudi relevance.
+
+**Checked and confirmed NOT public — same tier as iCIMS/Taleo, customer-
+auth-only, don't spend time hunting for a free path**: Gem ATS API
+(explicitly "Requires Gem ATS to be enabled on your account"), Eightfold
+API v2 (customer/partner integration only), Dayforce RESTful Web
+Services (admin-integration docs, not a public jobs feed).
+
 ## Link verification: interpreting a failed check correctly
 
 When re-checking an Apply Via link before delivery (SKILL.md step 9d), use a
