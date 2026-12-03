@@ -1,10 +1,19 @@
 ---
 name: cv-job-matching
 description: Use when matching a CV to job listings. Rank fit, flag gaps.
-version: 1.2.0
+version: 1.3.0
 license: MIT
 tags: [cv, resume, job-search, career, job-matching]
 ---
+
+> **v1.3.0 note**: the mechanical stages of this procedure now also exist
+> as real, tested code in `cv_pipeline/` (see the repo's README) — a
+> `check`/`score`/`registry-poll`/`prefer-propose`/`tracker-build` CLI,
+> plus a "learned from you" preference-rule engine, an ATS-compatibility
+> checker for a drafted CV, interview-prep pack generation, and outcome
+> tracking. Call that code for the mechanical steps below instead of
+> re-deriving the logic by hand; the steps that need real judgment (reading
+> a CV, deciding if a flag is a real scam, drafting prose) stay manual.
 
 # CV Job Matching
 

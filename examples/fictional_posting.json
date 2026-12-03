@@ -1,0 +1,8 @@
+{
+  "title": "AI Engineer",
+  "company": "Fictional Example Corp",
+  "location": "Riyadh, Saudi Arabia",
+  "text": "We are looking for an AI Engineer with Python and SQL experience, exposure to Docker and APIs, and machine learning fundamentals. 2+ years of experience preferred.",
+  "required_years": 2,
+  "required_languages": {"English": "B1"}
+}

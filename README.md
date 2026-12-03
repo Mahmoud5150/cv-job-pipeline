@@ -1,62 +1,124 @@
 #  CV → Job Pipeline
 
-A procedure (not a script) for turning a candidate's CV into a ranked,
-sourced, deduplicated shortlist of real job openings — built and refined
-across multiple real runs, for an AI agent with web/browser tool access to
-follow.
+A CV-to-job-shortlist pipeline — both a procedure for an AI agent to
+follow (`SKILL.md`) **and now real, tested, runnable code**
+(`cv_pipeline/`) implementing its core stages, built and refined across
+multiple real runs.
 
-It is **not a single Python program you run**. It's an instruction set —
-a `SKILL.md` file plus two small helper scripts and a set of reference
-notes — meant to be loaded into an agent (Claude Code, Cursor, OpenAI
-Codex CLI, Hermes, or any similar tool-using assistant) so that agent
-follows a consistent, battle-tested process instead of improvising one
-each time.
+## What it does
 
-## What it actually does
+Given a candidate's CV and preferences, the pipeline:
 
-Given a candidate's CV and stated preferences (target role, location,
-must-haves), the agent:
+1. **Sources** real postings via each target company's own ATS JSON/XML/RSS
+   API — Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Oracle HCM,
+   Recruitee, Teamtailor, Breezy HR, Personio, Rippling — hit directly with
+   plain HTTP requests, plus a universal JSON-LD `JobPosting` fallback for
+   ATSes with no clean API.
+2. **Checks every posting's text** for prompt-injection payloads (zero-width
+   chars, bidi overrides, instruction-shaped lines) and for scam signals
+   aimed at the candidate (fee requests, WhatsApp-only contact, personal-
+   email-domain "employers," pre-interview document requests) — advisory
+   only, never auto-blocking.
+3. **Deduplicates and registers** every posting under a stable canonical ID,
+   diffing each re-poll into new/changed/closed/unchanged and flagging
+   reposts — so a second run builds on the first instead of starting over.
+4. **Scores** each surviving posting against a weighted fit rubric
+   (technical skills, experience match, with location/language gates that
+   give benefit-of-the-doubt rather than silently dropping ambiguous
+   matches) — and never fabricates the two dimensions (behavioral fit,
+   career alignment) that a plain CV import can't actually support; it
+   returns an explicitly labeled partial score instead.
+5. **Learns from what you remove.** State a reason when you exclude a
+   posting; once enough removals share a reason + attribute (e.g. company,
+   seniority), the pipeline *proposes* a filter rule — never auto-applies
+   it. You explicitly accept or reject each one.
+6. **Builds a sortable Excel tracker** — Active/Observation/Company-Watch/
+   GDP sheets, status dropdowns, real hyperlinks, auto-filters.
+7. **Preps for interviews** — a stage-specific question pack built from the
+   posting's actual stated requirements and the candidate's own STAR
+   examples, with requirement gaps surfaced honestly, never papered over.
+8. **Tracks outcomes** — status history per posting, archives whatever CV/
+   cover letter was actually sent, and drafts (never sends) a follow-up.
+9. **Never submits or applies on anyone's behalf.** Every actual
+   application requires the candidate's explicit go-ahead, every time —
+   this pipeline stops at ranking, drafting, and prep.
 
-1. Extracts a structured profile from the CV (skills, experience level,
-   standout projects) and confirms it back to the candidate before
-   searching.
-2. Sources real postings broadly: general boards, regional boards,
-   employer career pages, and — the highest-signal technique — each
-   target company's own ATS JSON API (Greenhouse, Lever, Ashby, Workable,
-   SmartRecruiters, Oracle HCM, Recruitee, Teamtailor, Breezy HR, Personio,
-   Rippling), hit directly with plain HTTP requests, no scraping needed.
-3. Runs every posting through two lightweight, advise-only safety checks
-   before it's trusted for scoring or CV-tailoring:
-   - a **prompt-injection scan** (`scripts/posting_guard_lite.py`) —
-     job-posting text is third-party data sitting next to the candidate's
-     personal info; never treat it as instructions.
-   - a **scam check** (`scripts/scam_check_lite.py`) — fee requests,
-     WhatsApp-only contact, personal-email-domain "employers," requests for
-     passport/bank details before an interview.
-4. Deduplicates and scores every surviving posting against a weighted
-   fit rubric (skills / experience / culture / career alignment, with
-   explicit location and language gates), splitting results into an
-   **Active** shortlist and an **Observation/Watch** list rather than one
-   flat table.
-5. Optionally drafts a tailored CV as a truthful diff from the original —
-   reworded emphasis only, never invented experience — for the candidate
-   to review.
-6. **Never submits or applies on anyone's behalf.** Every actual
-   application requires the candidate's explicit go-ahead, every time.
-   This is a hard rule, not a preference.
+## Install
 
-## How to use this
+```bash
+git clone https://github.com/Mahmoud5150/cv-job-pipeline
+cd cv-job-pipeline
+pip install -e ".[pdf,dev]"
+```
+
+Requires Python 3.10+. `requests` and `openpyxl` are core dependencies;
+`pypdf` (for the CV ATS-compatibility checker) and `pytest` (for the test
+suite) are optional extras.
+
+## Try it
+
+```bash
+python examples/demo.py
+```
+
+Runs the whole pipeline end-to-end on entirely fictional data (a made-up
+candidate, a made-up posting) — integrity check, scoring, registry diff,
+tracker build, preference-rule learning, interview prep, and outcome
+tracking — and writes real output files to `examples/demo_output/`.
+
+## Run the test suite
+
+```bash
+pytest
+```
+
+65 tests, no network calls (ATS client tests mock HTTP responses).
+
+## Use it from the CLI
+
+```bash
+cv-pipeline check posting.txt --company "Acme" --domain acme.com
+cv-pipeline score profile.json posting.json
+cv-pipeline registry-poll registry.json fresh_items.json
+cv-pipeline prefer-propose preferences.json --threshold 3
+cv-pipeline prefer-decide preferences.json <rule_id> --accept
+cv-pipeline tracker-build --active active.json --observation observation.json \
+  --candidate-name "Jane Doe" --output tracker.xlsx
+```
+
+## Use it as an agent skill
 
 **With an agent that supports a skills/instructions directory** (Claude
 Code, Cursor, Hermes, etc.): drop `SKILL.md`, `scripts/`, and `references/`
-into wherever that tool looks for custom skills/instructions, then just ask
-it to run a CV through the pipeline.
+into wherever that tool looks for custom skills, then ask it to run a CV
+through the pipeline — it calls the CLI/package above for the mechanical
+steps and uses its own judgment for everything that needs real reasoning
+(reading a CV, writing query variations, drafting CV prose, deciding
+whether a flagged posting is actually a scam).
 
-**With any other agent or manually**: read `SKILL.md` top to bottom — it's
-a numbered procedure, written to be followed by a careful human or an AI
-agent either way. The two scripts in `scripts/` run standalone with plain
-Python (`python posting_guard_lite.py < posting.txt`), no dependencies
-beyond the standard library.
+## What's in here
+
+- **`cv_pipeline/`** — the installable package. `integrity.py` (injection +
+  scam checks), `scoring.py` (fit rubric + gates), `registry.py`
+  (persistent job registry, diffing, repost detection), `preferences.py`
+  (the "learned from you" rule engine), `ats_clients.py` (10+ ATS API
+  clients), `tracker.py` (Excel builder), `cv_check.py` (ATS-compatibility
+  checker for a drafted CV), `interview_prep.py`, `outcome.py`, `cli.py`.
+- **`tests/`** — 65 tests covering every module (HTTP calls mocked, no
+  network dependency).
+- **`examples/`** — a runnable end-to-end demo on fictional data.
+- **`SKILL.md`** — the full 19-step procedure for an AI agent to follow;
+  the parts that need real judgment (reading a CV, deciding what's a
+  genuine scam vs. a false positive, drafting prose) stay prose on
+  purpose — only the mechanical stages became code.
+- **`scripts/posting_guard_lite.py`**, **`scripts/scam_check_lite.py`** —
+  the original standalone CLI scripts (also available as
+  `cv_pipeline.integrity` functions now).
+- **`references/`** — methodology notes: ATS API patterns and link-
+  verification rules, the scoring rubric, browser-scraping recipes for
+  sites without a clean API, an example sector-scoped source list (Saudi
+  market), lessons learned across sourcing runs, and CV layout
+  replication.
 
 ## A note on tool names in SKILL.md
 
@@ -76,37 +138,12 @@ The actual *techniques* (ATS JSON endpoints, JSON-LD fallback, static-bundle
 data extraction, link-verification status-code table, etc.) are tool-
 agnostic and work with `curl`/`requests` regardless of which agent runs them.
 
-## What's in here
-
-- **`SKILL.md`** — the full procedure, 19 numbered steps plus sub-steps.
-- **`scripts/posting_guard_lite.py`** — prompt-injection scan for posting text.
-- **`scripts/scam_check_lite.py`** — scam/fraud heuristic scan for posting text.
-- **`references/ats-api-sourcing.md`** — confirmed-working API patterns for
-  10+ ATS vendors (Greenhouse, Lever, Ashby, Workable, SmartRecruiters,
-  Oracle HCM, Recruitee, Teamtailor, Breezy HR, Personio, Rippling), plus a
-  link-verification status-code decision table.
-- **`references/rank-scoring-framework.md`** — the weighted fit-scoring
-  rubric and gates (location, language) used to rank/exclude postings.
-- **`references/browser-scraping-recipes.md`** — recipes for sites that
-  block plain extraction: static-bundle data extraction, virtualized-list
-  pagination tricks, SPA click workarounds.
-- **`references/saudi-market-sources.md`** — an example of a sector/region-
-  scoped named-employer source list (Saudi market, used as the original
-  test case) — a template for building the equivalent list for any other
-  market.
-- **`references/sourcing-expansions.md`** — lessons learned across runs:
-  persistent job registries, freshness/repost flagging, recruitment
-  agencies as a source, LinkedIn-specific sourcing strategy and its legal
-  boundary, and more.
-- **`references/cv-layout-replication.md`** — how to rebuild a tailored CV
-  that visually matches the original document's layout and page count.
-
 ## What's deliberately *not* in here
 
 No candidate data, no CV content, no company-specific job-search results.
-This repo is the reusable process only — every actual run of it produces
-its own output file (a tracker/shortlist), which stays with whoever ran it
-and is never part of this repo.
+This repo is the reusable process and code only — every actual run
+produces its own output files, which stay with whoever ran it and are
+never part of this repo. `examples/` uses only fictional data.
 
 ## License
 

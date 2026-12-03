@@ -1,0 +1,12 @@
+{
+  "name": "Fictional Example Candidate",
+  "skills": ["python", "sql", "machine learning", "docker", "api"],
+  "years_experience": 2,
+  "target_locations": ["Riyadh", "Remote"],
+  "languages": {"English": "B2"},
+  "star_examples": [
+    {"title": "Built a fraud-detection model", "situation": "manual review was slow",
+     "task": "automate triage", "action": "trained a gradient-boosted model on transaction data",
+     "result": "cut manual review time by 60%"}
+  ]
+}
