@@ -23,6 +23,8 @@ ATS_FETCHERS = {
     "breezy": ats_clients.breezy_jobs,
     "personio": ats_clients.personio_jobs,
     "rippling": ats_clients.rippling_jobs,
+    "pinpoint": ats_clients.pinpoint_jobs,
+    "bamboohr": ats_clients.bamboohr_jobs,
 }
 
 

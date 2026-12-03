@@ -110,3 +110,39 @@ def test_teamtailor_jobs_rss_parses_feed(monkeypatch):
     jobs = ats_clients.teamtailor_jobs_rss("acme")
     assert jobs[0]["title"] == "Data Engineer"
     assert jobs[0]["id"] == "1"
+
+
+def test_pinpoint_jobs_parses_list(monkeypatch):
+    fake = FakeResponse(json_data={"data": [
+        {"id": "1", "title": "Senior DevOps Engineer", "location": {"name": "Riyadh, Saudi Arabia"},
+         "url": "https://tabby.pinpointhq.com/en/postings/1", "published_at": "2026-01-01"},
+    ]})
+    monkeypatch.setattr(ats_clients.requests, "get", lambda *a, **k: fake)
+    jobs = ats_clients.pinpoint_jobs("tabby")
+    assert jobs[0]["title"] == "Senior DevOps Engineer"
+    assert jobs[0]["location"] == "Riyadh, Saudi Arabia"
+    assert jobs[0]["ats"] == "pinpoint"
+
+
+def test_pinpoint_jobs_with_locale(monkeypatch):
+    captured = {}
+
+    def fake_get(url, **kwargs):
+        captured["url"] = url
+        return FakeResponse(json_data={"data": []})
+
+    monkeypatch.setattr(ats_clients.requests, "get", fake_get)
+    ats_clients.pinpoint_jobs("tabby", locale="fr")
+    assert captured["url"] == "https://tabby.pinpointhq.com/fr/postings.json"
+
+
+def test_bamboohr_jobs_parses_list(monkeypatch):
+    fake = FakeResponse(json_data={"result": [
+        {"id": "42", "jobOpeningName": "Data Analyst", "location": {"city": "Riyadh", "state": ""},
+         "departmentLabel": "Data"},
+    ]})
+    monkeypatch.setattr(ats_clients.requests, "get", lambda *a, **k: fake)
+    jobs = ats_clients.bamboohr_jobs("acme")
+    assert jobs[0]["title"] == "Data Analyst"
+    assert jobs[0]["location"] == "Riyadh"
+    assert jobs[0]["url"] == "https://acme.bamboohr.com/careers/42"

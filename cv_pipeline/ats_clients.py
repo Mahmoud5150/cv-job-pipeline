@@ -185,6 +185,47 @@ def rippling_jobs(slug: str, page: int = 1) -> list[dict]:
     } for j in data.get("jobs", [])]
 
 
+def pinpoint_jobs(subdomain: str, locale: Optional[str] = None) -> list[dict]:
+    """CONFIRMED CLEAN API (verified live Nov 2026 against a real GCC
+    fintech employer — tabby.pinpointhq.com — with real Riyadh postings).
+    Endpoint: https://<subdomain>.pinpointhq.com/postings.json, no CORS
+    issues, no auth. Supports department_id/location_id/division_id/
+    structure_custom_group_one_id/location_city_state_name filters (not
+    exposed here — fetch unfiltered and filter client-side for simplicity;
+    pass locale, e.g. "fr", for a non-English feed)."""
+    path = f"{locale}/postings.json" if locale else "postings.json"
+    data = _get(f"https://{subdomain}.pinpointhq.com/{path}").json()
+    return [{
+        "ats": "pinpoint", "id": str(j.get("id", "")), "title": j.get("title", ""),
+        "company": subdomain, "location": (j.get("location") or {}).get("name", ""),
+        "url": j.get("url", ""), "posted_at": j.get("published_at", ""),
+    } for j in data.get("data", data if isinstance(data, list) else [])]
+
+
+def bamboohr_jobs(slug: str) -> list[dict]:
+    """Undocumented but widely-confirmed endpoint (an independent ATS API
+    reference site, a dedicated ats-boards GitHub issue, and another
+    job-search project's own instructions all describe the identical
+    shape) — BambooHR publishes no official jobs API, only an HRIS API
+    requiring a per-company key; this is what its own careers-page widget
+    reads client-side. NOT independently re-verified against a live
+    tenant in this codebase's own test run (like Workday) — confirm
+    against one real company before fully trusting it for a given run.
+    Endpoint: https://<slug>.bamboohr.com/careers/list -> {"result": [...]}.
+    Detail: https://<slug>.bamboohr.com/careers/<id>/detail."""
+    data = _get(f"https://{slug}.bamboohr.com/careers/list",
+                headers={"User-Agent": BROWSER_UA, "Accept": "application/json"}).json()
+    out = []
+    for j in data.get("result", []):
+        loc = j.get("location") or {}
+        out.append({
+            "ats": "bamboohr", "id": str(j.get("id", "")), "title": j.get("jobOpeningName", ""),
+            "company": slug, "location": ", ".join(filter(None, [loc.get("city"), loc.get("state")])),
+            "url": f"https://{slug}.bamboohr.com/careers/{j.get('id', '')}", "posted_at": "",
+        })
+    return out
+
+
 def jsonld_jobposting(html: str) -> Optional[dict]:
     """Universal fallback for an ATS with no clean API (SuccessFactors,
     Taleo): most ATS-rendered job pages embed schema.org JobPosting

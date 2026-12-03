@@ -31,6 +31,8 @@ ATS_PROBES: dict[str, Callable[[str], list[dict]]] = {
     "breezy": ats_clients.breezy_jobs,
     "personio": ats_clients.personio_jobs,
     "rippling": ats_clients.rippling_jobs,
+    "pinpoint": ats_clients.pinpoint_jobs,
+    "bamboohr": ats_clients.bamboohr_jobs,
 }
 
 
@@ -90,6 +92,8 @@ ATS_DISCOVERY_QUERY_TEMPLATES = {
     "breezy": 'site:breezy.hr ("{loc}")',
     "personio": '(site:jobs.personio.de OR site:jobs.personio.com) "{loc}"',
     "rippling": 'site:ats.rippling.com "{loc}"',
+    "pinpoint": 'site:pinpointhq.com "{loc}"',
+    "icims": 'site:icims.com inurl:careers "{loc}"',
 }
 
 

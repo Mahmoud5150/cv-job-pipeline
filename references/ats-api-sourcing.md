@@ -142,6 +142,22 @@ mirror the same posting to LinkedIn or Bayt — if a mirror turns up first in
 a general search, verify it back against the Taleo source before trusting
 it as current (mirrors lag the source on closes).
 
+## iCIMS — CONFIRMED no public API, headless browser only
+
+Multiple independent sources (iCIMS's own developer docs, a dedicated
+GitHub scraper project, and a commercial jobs-API aggregator) all
+independently confirm iCIMS exposes **no public, keyless job-posting
+read API** — only a vendor-integration "Job Portal API" meant for paid
+partners, and third-party paid scraping services (Apify, thejobsapi.com)
+that exist specifically because there's no free alternative. Each
+customer's board lives at `careers-<company>.icims.com` as plain
+server-rendered HTML. Relevant to the Saudi market specifically: Riyadh
+Air confirmed uses iCIMS (`careers-riyadhair.icims.com`) — for this and
+any other iCIMS-hosted employer, go straight to `browser_exec` on the
+rendered page (or check for embedded JSON-LD first, same universal
+fallback as above) rather than spending time hunting for an API that
+doesn't exist.
+
 ## Workday
 
 ```bash
@@ -174,6 +190,47 @@ and `published_at` — note `published_at` is NOT ISO format (`"2026-10-13
 10:58:56 UTC"`), replace the space with `T` and strip ` UTC` before
 parsing. `<slug>` is the employer's Recruitee subdomain, found via
 `site:recruitee.com` search or the company's own "careers" link.
+
+## Pinpoint — CONFIRMED CLEAN API, confirmed live in the Saudi/GCC market
+
+```bash
+curl -s "https://<subdomain>.pinpointhq.com/postings.json"
+# non-English feed: prefix a locale before the path
+curl -s "https://<subdomain>.pinpointhq.com/fr/postings.json"
+```
+Confirmed live (Nov 2026) against `tabby.pinpointhq.com` — Tabby is a
+real GCC fintech (BNPL) with 58 live postings at check time, several
+explicitly Riyadh/KSA-located (Senior DevOps Engineer, Senior Risk
+Analyst, Vendor Management). This is a genuinely useful ATS for the
+Saudi/GCC market specifically, not just a Western-market vendor. Replaces
+the deprecated `jobs.json` feed (same host, different response shape —
+use `postings.json`). No CORS issues, no auth. Supports
+`department_id`/`location_id`/`division_id`/
+`structure_custom_group_one_id`/`location_city_state_name` filter params,
+comma-separated for multiple values, filters AND together.
+`site:pinpointhq.com "Riyadh"` (or any target city) is the discovery query.
+
+## BambooHR — undocumented endpoint, community-confirmed shape, NOT
+   independently re-verified against a live tenant here
+
+```bash
+curl -s -H "Accept: application/json" "https://<slug>.bamboohr.com/careers/list"
+# detail:
+curl -s "https://<slug>.bamboohr.com/careers/<id>/detail"
+```
+BambooHR publishes no official public jobs API — only an authenticated
+per-company HRIS API (`api.bamboohr.com/api/gateway.php/<company>/v1/`).
+What this is: the undocumented JSON endpoint the company's own
+careers-page widget calls client-side, independently described with an
+identical shape (`{"result": [...]}` with `id`, `jobOpeningName`,
+`location.city`/`location.state`, `departmentLabel`) by three separate
+sources (a dedicated GitHub `ats-boards` issue, an ATS-API-reference site
+stating it was "verified by actually calling each one, against a real
+company," and another job-search project's own written source-detection
+rules). **Treat this the same as the Workday endpoint below — a strong,
+multiply-corroborated lead, not yet confirmed against a real tenant in
+this codebase's own test run.** Confirm against one known BambooHR
+company before fully trusting a sourcing pass that depends on it.
 
 ## Teamtailor — CONFIRMED CLEAN API (RSS, not JSON)
 
@@ -244,6 +301,8 @@ site:oraclecloud.com inurl:CandidateExperience "Saudi"
 (site:successfactors.com OR site:successfactors.eu) "Saudi"
 site:taleo.net "Saudi"
 site:bamboohr.com inurl:careers "Riyadh"
+site:pinpointhq.com "Riyadh"
+site:icims.com inurl:careers "Riyadh"
 site:teamtailor.com "Riyadh"
 site:recruitee.com ("Riyadh" OR "Saudi Arabia")
 site:breezy.hr ("Riyadh" OR "Saudi Arabia" OR "KSA")

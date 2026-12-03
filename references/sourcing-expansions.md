@@ -254,7 +254,28 @@ browser and `curl`, not just one tool failing). **Kaggle's jobs board has been p
 closed since December 2020** — don't list it as a source to try. **PyData's job boards are
 per-conference/city (mostly EU/US)**, not a general Saudi/remote source. **ai-jobs.net has
 rebranded and redirects to a generic aggregator (foorilla.com)** with no dedicated Saudi
-Arabia search surface.
+Arabia search surface. **zerotaxjobs.com** (despite real-looking Riyadh-scoped category pages
+in search results, with visa-sponsorship stats) is Cloudflare-challenge-gated on direct
+access — don't keep retrying it the same way.
+
+**Niche AI/agentic-AI-specific boards exist and are real, but skew heavily US-eligibility**:
+`aiengineerjobs.com` (explicitly covers "agentic systems engineer"/"forward deploy engineer"
+roles — closest title match to an Agentic AI search of anything found), `aihiringboard.com`,
+`tryremotely.com`'s agentic-AI category. Spot-checked listings were almost entirely US-based
+"Remote (US)" roles with US work-authorization implied, not genuinely globally remote — worth
+a pass for a US-eligible candidate, low-yield for a Saudi-based one specifically, but still
+worth the title-matching signal (confirms "agentic AI" as a real, searched-for title, not a
+made-up category). **Y Combinator's own aggregated jobs board** (`ycombinator.com/jobs`,
+filterable by role) is a cleaner single-search alternative to checking each YC portfolio
+company's board individually — same limitation (global/remote-heavy, not Saudi-specific) but
+worth a pass for remote-eligible roles at YC-backed AI startups.
+
+**Tanqeeb and Wadhefa are real, large MENA aggregators** (Tanqeeb's Saudi subdomain alone
+claims 288K+ postings from the last 3 months) but do **not** support a guessable URL pattern
+for a role/city search (`saudi.tanqeeb.com/jobs/<role>` 404s) — they need the same
+`browser_exec`-driven real-filter interaction that made Bayt productive (see above), not a
+constructed URL. Not yet run that way — logged as a worthwhile next pass, not a confirmed
+source yet.
 
 ## 10. Conflicting seniority/requirement signals across mirrors of the same posting
 
