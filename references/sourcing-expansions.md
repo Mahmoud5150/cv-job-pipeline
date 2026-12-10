@@ -567,3 +567,32 @@ coverage actually includes Saudi Arabia specifically (country filter
 exists in its schema, `country: ["SA"]`, but no live Saudi-filtered
 result was seen this pass due to the rate limit) — that's the first
 thing to check if a free key gets set up.
+
+## 22. Dead ends confirmed this pass — worth recording so they're not re-researched
+
+- **Wellfound/AngelList**: no public API. The old `api.angel.co` REST API
+  (which third-party client libraries and old tutorials still reference)
+  answers a bare 404 on every path — confirmed dead, not just undocumented.
+  `angel.co` 301-redirects to `wellfound.com`. Every "Wellfound API" sold
+  today (Integuru, API.SH, several Apify actors) is a third-party scraper
+  reading the signed-in web app or public pages, none official. Matches
+  the existing 200-but-generic-search-page pattern already in Munthir's
+  tracker for wellfound.com links.
+- **Built In (builtin.com)**: same story — no official API, only paid
+  third-party scrapers (Apify, API.SH, ReefAPI). Matches existing tracked
+  builtin.com entries.
+- **Naukrigulf**: genuinely covers Saudi Arabia and the whole Gulf
+  (confirmed — country filter includes Saudi Arabia, Qatar, Kuwait,
+  Bahrain, Oman), but has **no free/official API at all** — only paid
+  third-party wrappers (API.SH, ToolzerHub, Apify) at roughly $1-2 per
+  1,000 calls, each with a 1,000-free-credits-per-month trial tier. Worth
+  revisiting with a trial key if a future search needs deeper Gulf-board
+  coverage beyond what's already sourced, but not a free integration.
+- **Jobicy**: real, free, keyless, well-documented own API — but checked
+  its full location-slug list and **Saudi Arabia is not one of the
+  options**, and its Middle East coverage generally is no help here. The
+  free tier also returns Jobicy's own listing URL, not the direct ATS
+  apply link (that needs a paid "Commercial" key at $0.01/job). Same
+  conclusion as Remotive/Arbeitnow: real and free, but not GCC-relevant
+  enough to justify integrating given Himalayas already covers the
+  global-remote-board niche with confirmed real `country=SA` filtering.
