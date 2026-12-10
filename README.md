@@ -72,7 +72,7 @@ tracking — and writes real output files to `examples/demo_output/`.
 pytest
 ```
 
-135 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
+146 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
 
 ## Use it from the CLI
 
@@ -99,7 +99,7 @@ whether a flagged posting is actually a scam).
 ## What's in here
 
 - **`cv_pipeline/`** — the installable package:
-  - `integrity.py` — prompt-injection + scam checks
+  - `integrity.py` — prompt-injection + scam checks, with digit-substitution/leetspeak evasion detection and an optional raw-HTML CSS-hidden-text checker
   - `scoring.py` — fit rubric + gates, synonym-aware, pluggable semantic scorer hook
   - `registry.py` — persistent job registry, diffing, repost detection
   - `preferences.py` — the "learned from you" rule engine

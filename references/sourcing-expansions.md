@@ -30,6 +30,20 @@ registry, not get thrown away after one run:
   single one-off CV run — build it when the user asks for ongoing/repeat
   monitoring for a candidate, and consider `cronjob_manage` for actual daily
   polling if they want it running unattended.
+- **Keep state-file traffic out of the agent's own context, not just out
+  of the chat.** A sibling project's `rank_state.py` names the cost
+  directly: re-reading a whole growing state file into an LLM's context
+  every run (to filter it) then re-emitting the whole file every run (to
+  write results back) is paid on every single run regardless of how much
+  actually changed, and the cost grows for the life of the file. The fix
+  is moving selection/projection/write-back into plain deterministic code
+  (no model call needed) and handing the model only the small slice it
+  actually needs to reason about. This pipeline's `registry.py`/
+  `preferences.py`/`outcome.py` already follow this by construction (an
+  agent calls a function, gets a diff or a filtered slice back, never
+  round-trips the full JSON through its own context) — worth stating
+  explicitly as a design rule for any new state file added later, not
+  just something that happened to fall out of the current design.
 
 ## 2. Freshness scoring and repost flagging
 
@@ -184,6 +198,22 @@ can reliably give you for a bulk multi-posting sweep. Getting a specific
 posting's full description text needs a different method (vision capture
 of the rendered panel, or its own `linkedin.com/jobs/view/<id>` permalink)
 — don't loop captures on the list page hoping the detail pane appears.
+
+**Following a company by its LinkedIn page ID, not its name, cuts request
+volume dramatically and avoids name-collision false positives** —
+confirmed by a sibling project's own measurement (five followed companies
+over 14 days): searching LinkedIn with the company's own page's facet ID
+(the `f_C=<id>` URL parameter) found every job a name-based search did,
+in 1-5 requests where the name search took 12, and never mixed in an
+unrelated similarly-named company ("Barq" vs. "Barq Systems" — a real
+collision a text search hits). The ID comes from the company's own
+LinkedIn page (visible in the page URL or company-page metadata) — read
+it once per company and cache it (same registry-style "verify once,
+reuse" pattern as `scam_check`'s `company_domain`), then build every
+subsequent search for that company as `...&f_C=<id>&...` instead of a
+free-text company-name query. A company with no known LinkedIn page, or
+whose page doesn't expose a usable ID, falls back to the existing
+name-based search above.
 
 ## 6. Lightweight dedup for a repeat "find more" pass, before a real registry exists
 
