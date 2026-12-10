@@ -76,6 +76,65 @@ def himalayas_jobs_flat(limit: int = 20, cursor: Optional[str] = None) -> list[d
     } for j in data.get("jobs", [])]
 
 
+def himalayas_search_jobs(query: Optional[str] = None, country: Optional[str] = None,
+                           worldwide: Optional[bool] = None, seniority: Optional[str] = None,
+                           employment_type: Optional[str] = None, company: Optional[str] = None,
+                           timezone: Optional[str] = None, sort: Optional[str] = None,
+                           page: int = 1, exclude_ai_training: bool = False) -> list[dict]:
+    """GET himalayas.app/jobs/api/search — filtered search, confirmed live
+    with real GCC relevance: `country="SA"` alone returned 2,800+ remote
+    jobs explicitly open to a Saudi Arabia location (Dec 2026 check),
+    `worldwide=True` returned 1,000+ open to any location including it —
+    a real sourcing channel none of this pipeline's ATS/LinkedIn/aggregator
+    sources otherwise tap. `country` takes exactly ONE ISO code per call
+    (country="SA,AE" returns 400) — call once per country if you need
+    several. Returns the `jobs` list directly, not the full envelope."""
+    params: dict = {"page": page}
+    if query:
+        params["q"] = query
+    if country:
+        params["country"] = country
+    if worldwide is not None:
+        params["worldwide"] = "true" if worldwide else "false"
+    if seniority:
+        params["seniority"] = seniority
+    if employment_type:
+        params["employment_type"] = employment_type
+    if company:
+        params["company"] = company
+    if timezone:
+        params["timezone"] = timezone
+    if sort:
+        params["sort"] = sort
+    if exclude_ai_training:
+        params["ai_training"] = "hide"
+    return _get("https://himalayas.app/jobs/api/search", params=params).json().get("jobs", [])
+
+
+def himalayas_check_job_open(company_slug: str, job_slug: str) -> dict:
+    """Per-job freshness check via himalayas.app/jobs/api/companies/<slug>/
+    jobs/<slug> — use this instead of re-fetching the job's own page, which
+    the API's own docs say is bot-protected. Returns {"status": "open"|
+    "closed"|"not_found", "job": <dict or None>, "expiry_date": <str or
+    None>}; "closed" carries the posting's own expiryDate when given.
+    Useful for this pipeline's registry (registry.py) to confirm a
+    previously-seen Himalayas job is still live before reporting it open,
+    the same close-at-source discipline already applied to ATS-sourced
+    jobs."""
+    url = f"https://himalayas.app/jobs/api/companies/{company_slug}/jobs/{job_slug}"
+    resp = requests.get(url, timeout=DEFAULT_TIMEOUT, headers={"User-Agent": BROWSER_UA})
+    if resp.status_code == 200:
+        data = resp.json()
+        return {"status": "open", "job": data.get("job"), "expiry_date": None}
+    if resp.status_code == 410:
+        data = resp.json() if resp.content else {}
+        return {"status": "closed", "job": None, "expiry_date": data.get("expiryDate")}
+    if resp.status_code == 404:
+        return {"status": "not_found", "job": None, "expiry_date": None}
+    resp.raise_for_status()
+    return {"status": "unknown", "job": None, "expiry_date": None}
+
+
 def hn_latest_who_is_hiring_thread() -> Optional[dict]:
     """Finds the most recent official 'Ask HN: Who is hiring?' thread
     (posted monthly by the `whoishiring` bot account) via the Algolia HN

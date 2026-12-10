@@ -72,7 +72,7 @@ tracking — and writes real output files to `examples/demo_output/`.
 pytest
 ```
 
-154 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
+167 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
 
 ## Use it from the CLI
 
@@ -104,7 +104,8 @@ whether a flagged posting is actually a scam).
   - `registry.py` — persistent job registry, diffing, repost detection
   - `preferences.py` — the "learned from you" rule engine
   - `ats_clients.py` — 12 ATS API clients
-  - `job_boards.py` — multi-employer aggregator APIs (RemoteOK, Himalayas, HN "Who is hiring?") — no per-company slug needed
+  - `schema_org.py` — universal job-posting extraction via schema.org `JobPosting` JSON-LD (the Google-for-Jobs markup), works across almost any career site/ATS vendor that publishes it regardless of which platform sits behind it
+  - `job_boards.py` — multi-employer aggregator APIs (RemoteOK, Himalayas browse/search/open-check, HN "Who is hiring?") — no per-company slug needed; Himalayas search is GCC-relevant (`country="SA"` and `worldwide=True` both return real Saudi-eligible remote roles)
   - `firecrawl_search.py` — real web search + full-page scraping in one call (Firecrawl's `/v1/search`), for the `site:` discovery queries that previously needed a separate "hand to a real search tool" step — requires a free API key from most IPs (see note below)
   - `discovery.py` — ATS slug guessing, `site:` discovery-query builder, static-JS-bundle data extraction
   - `profile_extract.py` — heuristic CV text -> structured profile.json extraction
@@ -118,7 +119,7 @@ whether a flagged posting is actually a scam).
   - `interview_prep.py`, `outcome.py`, `cli.py`
 - **`scripts/pre_commit_privacy_check.py`** + **`scripts/install_hooks.py`** — a git pre-commit hook that refuses to commit anything that looks like real personal/CV data; run `python scripts/install_hooks.py` once after cloning.
 - **`.github/workflows/tests.yml`** — runs the test suite on every push/PR across Python 3.10–3.12.
-- **`tests/`** — 116 tests covering every module (HTTP calls mocked, no network dependency).
+- **`tests/`** — 167 tests covering every module (HTTP calls mocked, no network dependency).
 - **`examples/`** — a runnable end-to-end demo on fictional data.
 - **`SKILL.md`** — the full 19-step procedure for an AI agent to follow;
   the parts that need real judgment (reading a CV, deciding what's a

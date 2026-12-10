@@ -20,14 +20,19 @@ Before falling back to raw page-scraping for an ATS with no clean API
 (SuccessFactors, Taleo, or any career page you can't identify), check for
 schema.org `JobPosting` structured data — most ATS-rendered job pages embed
 it specifically so Google for Jobs can index them, Oracle/SuccessFactors/
-Taleo pages included:
+Taleo pages included. Implemented as real, tested code in the companion
+repo: `cv_pipeline.schema_org.extract_job_postings(html)` — handles a bare
+object, a list of objects, or `@graph`-wrapped objects (a raw regex+
+`json.loads` on one `<script>` block, the quick version below, misses
+pages that wrap the JobPosting under `@graph` alongside other schema
+types):
 
 ```python
-import re, json
-m = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL)
-data = json.loads(m.group(1))
-# data["title"], data["hiringOrganization"]["name"], data["jobLocation"],
-# data["datePosted"], data["validThrough"]
+from cv_pipeline.schema_org import extract_job_postings
+postings = extract_job_postings(html)  # -> list of normalized dicts
+# each: title, company, company_url, location_locality/region/country,
+# remote, date_posted, valid_through, employment_type, salary_min/max/
+# currency/unit, description, url
 ```
 This gives structured title/company/location/**datePosted**/**validThrough**
 without fragile scraping — and `validThrough` in the past is a confirmed-

@@ -460,3 +460,61 @@ found) and studied the three free, best-reviewed ones in full:
   `ghosted_jobs()` with the same 21-day default and the same
   terminal-status exclusion (nothing is "ghosted" once Rejected/
   Withdrawn/Offer already answered the question).
+
+## 17. schema.org JobPosting markup — a universal extraction method across ATS vendors
+
+A general web-research pass (not tied to any single site) turned up the
+single highest-leverage sourcing finding yet: most modern career sites
+embed a standardized `JobPosting` JSON-LD block in their HTML to show up
+as a Google-for-Jobs rich result — free SEO, so most sites that care about
+search visibility implement it, independent of which of the dozens of ATS
+platforms actually runs the page. Confirmed against three independent
+extraction-tool docs (an Apify actor, a PHP crawler library's own worked
+example, a dedicated scraper SaaS) that all map the same schema.org
+vocabulary the same way: `title`, `hiringOrganization.name`,
+`datePosted`/`validThrough`, `employmentType`, `jobLocation.address.*`,
+`jobLocationType` ("TELECOMMUTE" = remote), `baseSalary.value.{min,max}
+Value`, `description`. **This means a page can be read uniformly even
+when its ATS vendor has no public API at all** — iCIMS and Taleo
+(confirmed in `ats-api-sourcing.md` to have no keyless API) still
+plausibly publish this markup on their hosted job pages for Google-for-
+Jobs purposes, since the markup lives in the rendered page, not behind a
+separate API surface. Implemented as `cv_pipeline/schema_org.py`'s
+`extract_job_postings(html)` — parses `<script type="application/ld+json">`
+blocks (handling a bare object, a list, or `@graph`-wrapped objects) and
+normalizes into one flat dict per posting. This module only parses HTML
+already fetched by some other means (requests/browser_exec/Firecrawl) —
+it's a universal fallback/cross-check layer to run on ANY career page,
+ATS-specific or not, not a replacement for the vendor-specific clients in
+`ats_clients.py` where those already work.
+
+## 18. Himalayas Remote Jobs API — confirmed real Saudi-eligible coverage, not just "remote in general"
+
+Already listed in `job_boards.py` from an earlier pass as a general
+remote-jobs source; this pass confirmed it's genuinely **GCC-relevant**,
+not just a generic Western-remote-jobs feed: the `/search` endpoint's
+`country` filter, tested live, returned **2,800+ remote jobs explicitly
+open to a Saudi Arabia location** with `country=SA` alone, and **1,000+
+more open to any location including Saudi Arabia** with `worldwide=true`
+— both genuinely free, no-key, no-registration channels this pipeline's
+ATS-client/LinkedIn/aggregator sources don't otherwise tap for a
+Saudi-based candidate. Also found and implemented the API's own per-job
+freshness-check endpoint (`/jobs/api/companies/<slug>/jobs/<slug>` → 200
+open / 410 closed with its own `expiryDate` / 404 not found) — the API's
+docs explicitly ask callers to use this rather than re-fetching the job's
+own page, which is bot-protected; a direct fit for this pipeline's
+registry close-at-source discipline (section 1 above) applied to a
+Himalayas-sourced job specifically. Both added to `job_boards.py` as
+`himalayas_search_jobs()` and `himalayas_check_job_open()`.
+
+## 19. Adzuna API — checked, not adopted (no confirmed Saudi/GCC coverage, requires registration)
+
+Real, documented, genuinely free-tier (1,000 calls/month) job-search API
+with real salary analytics — but every source checked describes its
+country coverage as 16-19 countries concentrated in the UK/Western
+Europe/US/Australia/India, with no mention of Saudi Arabia or any GCC
+market, and it requires a registered `app_id`+`app_key` pair (not
+keyless, unlike Himalayas). Not worth building a client for this
+pipeline's specific Saudi-market focus unless a future candidate's search
+genuinely needs one of its covered countries — noted here so a future
+pass doesn't re-research the same question from zero.
