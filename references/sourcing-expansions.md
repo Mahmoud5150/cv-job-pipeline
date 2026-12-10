@@ -518,3 +518,52 @@ keyless, unlike Himalayas). Not worth building a client for this
 pipeline's specific Saudi-market focus unless a future candidate's search
 genuinely needs one of its covered countries — noted here so a future
 pass doesn't re-research the same question from zero.
+
+## 20. Indeed's official MCP connector — real, sanctioned access, bypasses the 403/401 wall this skill keeps hitting
+
+A general web-research pass turned up `https://mcp.indeed.com/claude/mcp` —
+Indeed's own, Anthropic-verified MCP server (beta, listed in Claude's
+connector directory, added Nov 2025). This is a GENUINELY DIFFERENT access
+path from everything already tried: not the dead Publisher API (retired
+~2022-2024, confirmed by five independent sources checked this pass — no
+successor, every "Indeed API" sold today is a paid third-party scraper),
+not a scraping workaround subject to the repeated 403/401 blocks this
+skill's own runs hit constantly on `indeed.com`/`sa.indeed.com` links.
+Tools (per Indeed's own docs): **Job Search** (title/keyword/location/
+employment-type, returns title/company/location/salary/apply URL),
+**Job Detail** (full description/requirements/qualifications/benefits by
+job ID), **Get Resume** (reads the signed-in account's own Indeed profile
+to personalize results), **Get Company Data** (reviews/comp/culture).
+**Requires signing in with an Indeed account via OAuth** — this is a real
+decision point, not something to set up unilaterally: it needs an actual
+Indeed account (the candidate's own, or a dedicated one), and once
+connected the "Get Resume" tool reads whatever profile sits behind that
+account. Flag this to the user and let them decide before connecting it.
+Himalayas also ships an official MCP server (richer than the plain REST
+API already integrated here — 81 tools when queried, incl. salaries/
+company lookup/talent search) but it's not clearly better than the
+existing keyless REST integration for this pipeline's purposes.
+
+## 21. Headcount Labs — a new, independently-discovered aggregator (7M+ postings from employers' own sources)
+
+Found via general web research, not previously known to this skill.
+Confirmed genuinely live: a raw JSON-RPC `tools/list` call against its
+keyless MCP endpoint (`https://api.headcountlabs.com/mcp/public`)
+returned a real tool schema, and a `search_jobs` call returned a real
+(rate-limited) response — not a dead/fake listing. Claims 7M+ open
+postings sourced from "employers' own job sources" (broader scope than
+Himalayas, which is remote-only) via `search_jobs`, `get_job`,
+`count_jobs`, `market_lookup`/`market_breakdown`/`salary_range`
+(US-focused market-analytics tools), `market_dimensions`, `list_fields`.
+**The keyless MCP endpoint has a tiny, GLOBALLY-SHARED daily quota** —
+exhausted by other callers worldwide within this one research session,
+returning `rate_limited` with a UTC-midnight reset; not reliable for
+real pipeline use as-is. **The REST API (`api.headcountlabs.com/v1`) has
+a much more usable free tier** — 100,000 free returned records/UTC-month,
+1,000 requests/UTC-day per key, needs a free signup
+(`api.headcountlabs.com/data/signup`) — the same "needs a free key for
+reliable use" pattern as Firecrawl. Not yet confirmed whether its
+coverage actually includes Saudi Arabia specifically (country filter
+exists in its schema, `country: ["SA"]`, but no live Saudi-filtered
+result was seen this pass due to the rate limit) — that's the first
+thing to check if a free key gets set up.
