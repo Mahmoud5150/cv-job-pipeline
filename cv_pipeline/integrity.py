@@ -91,11 +91,27 @@ FEE_PATTERNS = [
     r"\u0631\u0633\u0648\u0645 \u0627\u0634\u062a\u0631\u0627\u0643",
     r"\u062f\u0641\u0639 \u0645\u0628\u0644\u0629?",
     r"send (us )?(your )?(bank|iban|account) details",
+    # Check-deposit and equipment-reimbursement scams (found reviewing a
+    # sibling project's scam-check tool list): the employer sends a check
+    # to deposit then asks for part wired back, or promises to "reimburse"
+    # equipment bought up front — both are classic job-scam vehicles
+    # distinct from a bare "pay us a fee" ask our original patterns covered.
+    r"deposit (the|this|a) check", r"cash(ing)? (the|this|a) check",
+    r"wire (back|us|the difference)",
+    r"(buy|purchase) (your own |the )?equipment.*(reimburse|refund)",
+    r"reimburse(d|ment)? (after|once) you (buy|purchase)",
 ]
 WHATSAPP_ONLY_PATTERNS = [
     r"whatsapp only", r"only (via|through|on) whatsapp",
     r"contact (us )?(only )?(on|via) whatsapp",
     r"wa\.me/\d+",
+    # Telegram/Signal-only contact is the same red flag as WhatsApp-only —
+    # a real employer's HR process doesn't move to an unofficial chat app
+    # as the sole channel (found reviewing a sibling project's scam check).
+    r"telegram only", r"only (via|through|on) telegram",
+    r"signal only", r"only (via|through|on) signal",
+    r"contact (us )?(only )?(on|via) (telegram|signal)",
+    r"t\.me/\w+",
 ]
 PRE_INTERVIEW_DOC_PATTERNS = [
     r"send (us |your )?(a )?(copy of (your )?)?passport",

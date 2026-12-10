@@ -15,6 +15,11 @@ from pathlib import Path
 from typing import Optional
 
 VALID_STATUSES = ["Not Applied", "Applied", "Interview", "Offer", "Rejected", "Withdrawn"]
+# Statuses from which a company can "go quiet" — ghost detection doesn't apply
+# once things reach a terminal state (Offer/Rejected/Withdrawn already have
+# their own answer; there's nothing left to go quiet on).
+_GHOSTABLE_STATUSES = {"Applied", "Interview"}
+DEFAULT_GHOST_THRESHOLD_DAYS = 21
 
 
 def now_iso() -> str:
@@ -75,6 +80,51 @@ class OutcomeTracker:
                 applied = datetime.fromisoformat(e.timestamp)
                 return (datetime.now(timezone.utc) - applied).days
         return None
+
+    def days_since_last_event(self, job_id: str) -> Optional[int]:
+        history = self.history_for(job_id)
+        if not history:
+            return None
+        last = datetime.fromisoformat(history[-1].timestamp)
+        return (datetime.now(timezone.utc) - last).days
+
+    def all_job_ids(self) -> list[str]:
+        seen: list[str] = []
+        for e in self.events:
+            if e.job_id not in seen:
+                seen.append(e.job_id)
+        return seen
+
+    def is_ghosted(self, job_id: str, threshold_days: int = DEFAULT_GHOST_THRESHOLD_DAYS) -> bool:
+        """A company "ghosted" the candidate: no reply/status change for
+        threshold_days+ after an Applied/Interview event, and nothing
+        terminal (Offer/Rejected/Withdrawn) has happened since — lesson
+        from reviewing a sibling project's own ghost-detection rule (same
+        21-day default, user-adjustable). This is advisory, informational
+        only: it never triggers a follow-up send, just surfaces the
+        company in its own "gone quiet" list, kept separate from the
+        action queue, because the next move (a follow-up) is the
+        candidate's choice, not an obligation with a deadline."""
+        status = self.current_status(job_id)
+        if status not in _GHOSTABLE_STATUSES:
+            return False
+        days = self.days_since_last_event(job_id)
+        return days is not None and days >= threshold_days
+
+    def ghosted_jobs(self, threshold_days: int = DEFAULT_GHOST_THRESHOLD_DAYS) -> list[dict]:
+        """All currently-ghosted jobs, each with how long they've been
+        quiet — for a dashboard's own "Ghosted" section, never mixed into
+        a follow-up action queue."""
+        result = []
+        for job_id in self.all_job_ids():
+            if self.is_ghosted(job_id, threshold_days=threshold_days):
+                history = self.history_for(job_id)
+                last = history[-1]
+                result.append({
+                    "job_id": job_id, "title": last.title, "company": last.company,
+                    "status": last.status, "days_quiet": self.days_since_last_event(job_id),
+                })
+        return result
 
 
 def archive_materials(job_id: str, files: list[str | Path], archive_dir: str | Path) -> Path:

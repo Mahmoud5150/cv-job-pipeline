@@ -42,3 +42,52 @@ def test_archive_materials(tmp_path):
     dest = archive_materials("job1", [cv_file], tmp_path / "archive")
     assert (dest / "cv.txt").exists()
     assert (dest / "cv.txt").read_text() == "fake cv content"
+
+
+# --- Ghost detection (lesson from a sibling project's 21-day rule) ---
+
+def _backdate(event, days):
+    from datetime import datetime, timedelta, timezone
+    event.timestamp = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+
+def test_is_ghosted_true_after_threshold_with_no_reply():
+    tracker = OutcomeTracker()
+    event = tracker.log_event("job1", "Engineer", "Acme", "Applied")
+    _backdate(event, 25)
+    assert tracker.is_ghosted("job1") is True
+
+
+def test_is_ghosted_false_before_threshold():
+    tracker = OutcomeTracker()
+    event = tracker.log_event("job1", "Engineer", "Acme", "Applied")
+    _backdate(event, 5)
+    assert tracker.is_ghosted("job1") is False
+
+
+def test_is_ghosted_respects_custom_threshold():
+    tracker = OutcomeTracker()
+    event = tracker.log_event("job1", "Engineer", "Acme", "Applied")
+    _backdate(event, 10)
+    assert tracker.is_ghosted("job1", threshold_days=7) is True
+    assert tracker.is_ghosted("job1", threshold_days=14) is False
+
+
+def test_is_ghosted_false_once_terminal_status_reached():
+    tracker = OutcomeTracker()
+    event = tracker.log_event("job1", "Engineer", "Acme", "Applied")
+    _backdate(event, 40)
+    tracker.log_event("job1", "Engineer", "Acme", "Rejected")
+    assert tracker.is_ghosted("job1") is False
+
+
+def test_ghosted_jobs_lists_only_ghosted_with_days_quiet():
+    tracker = OutcomeTracker()
+    e1 = tracker.log_event("job1", "Engineer", "Acme", "Applied")
+    _backdate(e1, 30)
+    e2 = tracker.log_event("job2", "Analyst", "Beta", "Applied")
+    _backdate(e2, 3)
+    result = tracker.ghosted_jobs()
+    assert len(result) == 1
+    assert result[0]["job_id"] == "job1"
+    assert result[0]["days_quiet"] >= 30

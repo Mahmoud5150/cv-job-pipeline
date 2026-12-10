@@ -407,3 +407,56 @@ title. Reserve the Observation tier for a *stated* high years bar, degree gate, 
 language that clearly reads as senior-level work (e.g. "lead the design and evolution of
 enterprise data models") even without an explicit year count — a bare title alone isn't enough
 to exclude a posting that otherwise fits.
+
+## 16. Agensi.io marketplace as a research lead — verified legit, 3 free skills studied
+
+A cold-outreach email pitched listing this repo on Agensi.io for a revenue
+share. Not acted on (no listing created) — but used as a legitimate research
+lead per the standing "learn the companies'/competitors' ways" mandate,
+after confirming Agensi.io itself is real (41,500+ skills, 34,500+ users,
+real Trustpilot/G2 listings, per-skill "agent score" success tracking from
+real usage reports). Searched its marketplace for job-search skills (12
+found) and studied the three free, best-reviewed ones in full:
+
+- **Poros** (free, 13 uses): three-state fields with a check-date for
+  everything uncertain — Apply status `Open/Uncertain/Closed`, location
+  `Supported/Conditional/Excluded/Unknown`, contract `Confirmed/Unknown/
+  Conflict`, each stamped with when it was checked, never collapsed to a
+  binary yes/no. After a submission, `SUBMITTED_CONFIRMED` only with
+  verifiable evidence (a confirmation page/email); otherwise
+  `SUBMITTED_UNCONFIRMED` and re-checked later, never blindly re-submitted
+  (which would duplicate an application) or blindly assumed successful.
+  Its stated ethical boundary list ("does not invent facts... does not
+  submit materials, pay fees, provide sensitive identity documents, or
+  make legal commitments without your authorization... does not
+  misrepresent your location, work authorization, or residence")
+  independently validates this pipeline's own never-apply-without-approval
+  rule almost word for word — confirmation, not something to newly adopt.
+- **Career Copilot** (free, 6 uses): maintains a **seed database of 302
+  companies across 16 sectors, 161 confirmed to have a scannable job
+  board** (Ashby/Greenhouse/Lever/Personio/Recruitee/SmartRecruiters/
+  Workable — the exact same vendor set `ats_clients.py` already supports,
+  good independent validation of that coverage choice). The seed-database
+  idea itself is new and worth doing: a curated starting company→ATS-slug
+  list speeds up bootstrapping a new candidate/sector run instead of
+  discovering every company's ATS slug from zero each time — complements
+  (doesn't replace) the auto-growing watchlist in section 1 above. Also
+  states a crisp discipline rule worth quoting directly: *"nothing gets
+  called open until I have read it at the source"* — a posting from any
+  aggregator, including this pipeline's own registry, is a lead to verify,
+  never a fact to report, until confirmed on the company's own page today.
+- **Pulse Find** (free, open-source MIT, `github.com/kumailrizvi890/
+  Pulse-Find`, real code read directly — not just a marketing page): ships
+  two scam-check signals this pipeline's `integrity.py` didn't have before
+  this review — **check-deposit scams** (employer sends a check to
+  deposit, then asks for part wired back) and **equipment-reimbursement
+  scams** (buy your own equipment, get "reimbursed" later, never does) —
+  both now ported into `FEE_PATTERNS`. Also documents a concrete **ghost
+  detection** rule: a company counts as ghosted after **21+ days of
+  silence** following an Applied/Interview status, user-adjustable,
+  reported in its own section never mixed into a follow-up action queue
+  "because the next move is the candidate's choice, not an obligation
+  with a deadline" — now ported into `outcome.py` as `is_ghosted()`/
+  `ghosted_jobs()` with the same 21-day default and the same
+  terminal-status exclusion (nothing is "ghosted" once Rejected/
+  Withdrawn/Offer already answered the question).

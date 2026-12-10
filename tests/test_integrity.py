@@ -37,6 +37,24 @@ def test_scam_check_flags_whatsapp_only():
     assert result["findings"]["whatsapp_only"]
 
 
+def test_scam_check_flags_telegram_only():
+    result = integrity.scam_check("Contact us only via Telegram for next steps.")
+    assert result["verdict"] == "flagged"
+    assert result["findings"]["whatsapp_only"]
+
+
+def test_scam_check_flags_check_deposit_scam():
+    result = integrity.scam_check("Just deposit the check we sent and wire us back the difference.")
+    assert result["verdict"] == "flagged"
+    assert result["findings"]["fee_request"]
+
+
+def test_scam_check_flags_equipment_reimbursement_scam():
+    result = integrity.scam_check("Please buy your own equipment, we will reimburse after you purchase it.")
+    assert result["verdict"] == "flagged"
+    assert result["findings"]["fee_request"]
+
+
 def test_scam_check_flags_personal_email():
     result = integrity.scam_check("For this Acme Corp role, email hr.acme@gmail.com to apply.")
     assert result["verdict"] == "flagged"

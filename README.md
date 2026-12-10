@@ -72,7 +72,7 @@ tracking — and writes real output files to `examples/demo_output/`.
 pytest
 ```
 
-146 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
+154 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
 
 ## Use it from the CLI
 
