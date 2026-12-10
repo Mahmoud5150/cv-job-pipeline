@@ -72,7 +72,7 @@ tracking — and writes real output files to `examples/demo_output/`.
 pytest
 ```
 
-127 tests, no network calls (HTTP calls mocked throughout, including the job-board clients).
+135 tests, no network calls (HTTP calls mocked throughout, including the job-board and Firecrawl clients).
 
 ## Use it from the CLI
 
@@ -105,6 +105,7 @@ whether a flagged posting is actually a scam).
   - `preferences.py` — the "learned from you" rule engine
   - `ats_clients.py` — 12 ATS API clients
   - `job_boards.py` — multi-employer aggregator APIs (RemoteOK, Himalayas, HN "Who is hiring?") — no per-company slug needed
+  - `firecrawl_search.py` — real web search + full-page scraping in one call (Firecrawl's `/v1/search`), for the `site:` discovery queries that previously needed a separate "hand to a real search tool" step — requires a free API key from most IPs (see note below)
   - `discovery.py` — ATS slug guessing, `site:` discovery-query builder, static-JS-bundle data extraction
   - `profile_extract.py` — heuristic CV text -> structured profile.json extraction
   - `drafting.py` — CV/cover-letter draft + independent-reviewer workflow with a fact-grounding guardrail (pluggable LLM callback — no API key baked in)
@@ -128,6 +129,19 @@ whether a flagged posting is actually a scam).
   sites without a clean API, an example sector-scoped source list (Saudi
   market), lessons learned across sourcing runs, and CV layout
   replication.
+
+### On Firecrawl specifically
+
+`firecrawl_search.py` wraps Firecrawl's `/v1/search` endpoint, which
+combines a real web search with full-page scraping (handles JS-rendered
+pages, dynamic apps, and anti-bot proxies internally) in one API call —
+this is what `discovery.build_discovery_queries()`'s `site:` queries are
+meant to be handed to. Confirmed live: a keyless call from a normal
+residential IP works with rate limits; from a cloud/sandboxed/CI IP,
+Firecrawl explicitly refuses ("looks like a VPN or proxy") and asks for
+a free API key (1000 free credits on signup) — pass it via `api_key=` or
+the `FIRECRAWL_API_KEY` env var. `run_discovery_queries()` feeds an
+entire discovery-query batch through it in one go.
 
 ### On Gmail/Notion sync specifically
 

@@ -7,7 +7,19 @@ JSON API (see `ats-api-sourcing.md`) isn't available either.
 
 If `web_extract` errors with "backend is search-only and cannot extract URL
 content" (happens when the configured extract backend is `ddgs`), stop
-retrying it on that URL. Open the page with `browser_exec` instead:
+retrying it on that URL. Two fixes, in order of preference:
+
+1. **Switch the extract backend to Firecrawl** if the environment supports
+   it (`web.extract_backend: firecrawl` in config, or the agent's
+   equivalent setting) — Firecrawl's search+scrape combo (see
+   `ats-api-sourcing.md`'s aggregator section and `cv_pipeline/
+   firecrawl_search.py`) handles JS-rendered pages and anti-bot gates
+   that a search-only backend never could, fixing this failure mode at
+   the root instead of working around it per-URL. Needs a free API key
+   from most cloud/sandboxed IPs — Firecrawl explicitly blocks keyless
+   access from anything that "looks like a VPN or proxy."
+2. **Open the page with `browser_exec` instead**, when no Firecrawl key
+   is available:
 
 ```python
 new_tab(url)
